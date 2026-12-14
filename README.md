@@ -51,6 +51,14 @@ Incident detail, closest, most recent, and active-alert sensors use dynamic icon
 - Hazmat/gas/CO: `mdi:biohazard`
 - Police-style terms such as robbery/theft/assault: `mdi:shield-alert`
 
+## Availability and data quality
+
+- A successful response must be a JSON object with an explicit `data` list. An empty list, or a complete list with no active incidents in range, means zero nearby incidents. An error response, missing list, unknown active flag, or unlocatable active incident makes the refresh fail instead of asserting an all-clear. Inactive rows do not require coordinates.
+- A failed initial fetch is retryable through Home Assistant. After setup, a failed refresh makes incident entities unavailable; the last good snapshot is retained internally but is not presented as current. A subsequent valid response (including an empty list) restores availability automatically.
+- `generated_at` is the UTC time of the last successful local fetch and validation, not an upstream dispatch/feed timestamp. If no successful fetch arrives within two polling intervals plus the 12-second request timeout (132 seconds by default), a watchdog marks the data unavailable even without a completed refresh. It is cancelled on unload. A syntactically valid but frozen upstream feed cannot be detected without a trusted upstream freshness signal.
+- Valid explicit nonnegative integer unit counts, including zero, take precedence. Otherwise a nonempty comma-separated dispatch list supplies a fallback count (duplicate tokens count once). If neither is usable, the incident stays visible but its unit count and the aggregate `total_units` and `major_count` are unknown. The count and units sensors expose `unknown_unit_counts` for the number of affected nearby incidents, including incidents beyond the visible slots.
+- Existing entity unique IDs, translation keys, device identifiers, list/detail attribute names and valid-empty detail state (`none`) are retained. Map trackers with no incident in their slot are unavailable rather than showing a stale marker. Dashboard templates should handle `unavailable`/`unknown` separately from zero and must not coerce them to an all-clear.
+
 ## Notes
 
 - SFD Live is unofficial and says its incident data is sourced from Seattle Open Data.
@@ -65,4 +73,17 @@ This repo follows the HACS custom integration structure:
 custom_components/sfdlive_nearby/
 ```
 
-No third-party Python requirements are used.
+No additional runtime Python requirements are used by the integration.
+
+Run the offline synthetic regression suite from the repository root:
+
+```sh
+python -m pip install -r requirements-test.txt
+python -m pytest -q -W error tests
+```
+
+The tests use mocked HTTP responses and a deliberately minimal Home Assistant
+coordinator/entity contract shim. They do not contact SFD Live, require a
+running Home Assistant instance, or verify the actual Home Assistant state
+machine, registry, or frontend rendering. A staging instance smoke test is
+recommended before release.
