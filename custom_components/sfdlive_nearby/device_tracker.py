@@ -39,16 +39,22 @@ class IncidentTracker(SfdLiveEntity, TrackerEntity):
         self._attr_translation_placeholders = {"number": str(index + 1)}
 
     @property
+    def available(self) -> bool:
+        return super().available and incident_at(
+            self.coordinator.current_data, self._index
+        ) is not None
+
+    @property
     def latitude(self) -> float | None:
-        incident = incident_at(self.coordinator.data, self._index)
+        incident = incident_at(self.coordinator.current_data, self._index)
         return incident.get("latitude") if incident else None
 
     @property
     def longitude(self) -> float | None:
-        incident = incident_at(self.coordinator.data, self._index)
+        incident = incident_at(self.coordinator.current_data, self._index)
         return incident.get("longitude") if incident else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        incident = incident_at(self.coordinator.data, self._index)
+        incident = incident_at(self.coordinator.current_data, self._index)
         return dict(incident) if incident else {}

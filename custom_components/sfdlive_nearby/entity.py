@@ -33,8 +33,9 @@ class SfdLiveEntity(CoordinatorEntity[SfdLiveCoordinator]):
 
     @property
     def available(self) -> bool:
-        data: dict[str, Any] = self.coordinator.data or {}
-        return bool(data.get("ok"))
+        return super().available and self.coordinator.data_is_fresh and bool(
+            (self.coordinator.current_data or {}).get("ok")
+        )
 
 
 def data_value(data: dict[str, Any] | None, key: str, default: Any = None) -> Any:

@@ -36,7 +36,7 @@ class ActiveIncidentBinarySensor(SfdLiveEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool | None:
-        data = self.coordinator.data or {}
+        data = self.coordinator.current_data or {}
         active_count = data.get("active_count")
         if active_count is None:
             return None
@@ -44,7 +44,7 @@ class ActiveIncidentBinarySensor(SfdLiveEntity, BinarySensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        data = self.coordinator.data or {}
+        data = self.coordinator.current_data or {}
         return {
             "summary": data.get("summary"),
             "radius_mi": data.get("radius_mi"),
@@ -59,6 +59,6 @@ class ActiveIncidentBinarySensor(SfdLiveEntity, BinarySensorEntity):
 
     @property
     def icon(self) -> str:
-        data = self.coordinator.data or {}
+        data = self.coordinator.current_data or {}
         incident = data.get("closest") or data.get("most_recent")
         return icon_for_incident(incident if isinstance(incident, dict) else None, "mdi:fire-alert")
